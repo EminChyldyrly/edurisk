@@ -215,7 +215,9 @@ def make_app(svc: RiskService):
             n = 0
         if n < 0:
             return msg("400 Bad Request", "Некорректная длина формы.")
-        form = parse_qs(environ["wsgi.input"].read(min(n, 4096)).decode("utf-8", "replace"))
+        if n > 4096:
+            return msg("413 Payload Too Large", "Форма превышает 4096 байт.")
+        form = parse_qs(environ["wsgi.input"].read(n).decode("utf-8", "replace"))
         if not hmac.compare_digest(form.get("csrf", [""])[0], csrf_of(tok, svc.secret)):
             return msg("403 Forbidden", "Неверный токен формы.")
         try:
