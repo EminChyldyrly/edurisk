@@ -58,6 +58,12 @@ class ServiceAndAppTests(unittest.TestCase):
         status, _, _ = self.call("GET", "/api/courses/0/risk.json", self.tok["m1"], query="top=-1")
         self.assertEqual(status, "400 Bad Request")
 
+    def test_oversized_feedback_is_rejected_before_processing(self):
+        token = self.tok["teacher1"]
+        body = urlencode({"csrf": csrf_of(token, self.svc.secret), "comment": "x" * 4096}).encode()
+        status, _, _ = self.call("POST", "/courses/0/students/000000000000/disagree", token, body)
+        self.assertEqual(status, "413 Payload Too Large")
+
     # --- сервис
     def test_risk_list_sorted_and_priority_formula(self):
         df = self.svc.risk_list(0)
@@ -174,9 +180,10 @@ class ServiceAndAppTests(unittest.TestCase):
     def test_comment_is_truncated(self):
         t = self.tok["teacher1"]
         pseudo = self.svc.risk_list(0).pseudo.iloc[2]
-        body = urlencode({"csrf": csrf_of(t, self.svc.secret), "comment": "я" * 3000}).encode()
-        self.call("POST", f"/courses/0/students/{pseudo}/disagree", t, body)
-        self.assertLessEqual(len(json.loads(self.svc.audit()[0][5])["comment"]), 500)
+        body = urlencode({"csrf": csrf_of(t, self.svc.secret), "comment": "я" * 600}).encode()
+        status, _, _ = self.call("POST", f"/courses/0/students/{pseudo}/disagree", t, body)
+        self.assertEqual(status, "200 OK")
+        self.assertEqual(json.loads(self.svc.audit()[0][5])["comment"], "я" * 500)
 
 
 if __name__ == "__main__":
