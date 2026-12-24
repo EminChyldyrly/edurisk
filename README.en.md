@@ -6,6 +6,8 @@ Early identification of at-risk students from weekly LMS data: time series, deri
 
 **Important: every number below comes from synthetic data.** It shows that the pipeline works, not how well it performs on real students.
 
+**Portfolio case:** [independent cohort validation, stress test, error analysis, and explanations](docs/PORTFOLIO_CASE.en.md) ([measured JSON](docs/portfolio_benchmark.json)). Synthetic data only.
+
 ## What is here
 
 - **`edurisk/simulate.py`: a cohort simulator with a known causal model.** Hidden ability and motivation, "loss of interest" in a random week, dropping out, checkpoints, an outcome. It exists to test whether the models and explanations find what was built into the data, which cannot be checked on real data.
@@ -33,14 +35,14 @@ y = cohort.outcome                      # True = failed the course or dropped ou
 
 ```bash
 pip install -r requirements.txt
-python -m unittest discover -s tests          # 126 tests
+python -m unittest discover -s tests          # 135 tests
 python scripts/run_demo.py                     # instructor interface: login links (one per role) appear in the console
 python scripts/stage4_experiment.py            # stage experiments (results are already in docs/)
 ```
 
 ## Verification
 
-`python -m unittest discover -s tests`: 126 tests (stages 1–8), about 1.5 minutes. Requires numpy, pandas, scikit-learn.
+`python -m unittest discover -s tests`: 135 tests (stages 1–8), about 1.5 minutes. Requires numpy, pandas, scikit-learn.
 
 - Vectorised features are compared, for each of the 16 weeks, with an independent brute-force implementation (loops over students).
 - **Leakage test:** all data after week *t* is replaced with random values and the outcome is inverted; the week-*t* features must stay bit-for-bit the same. A paired sensitivity test checks that changing the past does change the features (otherwise the leakage test would mean nothing).
