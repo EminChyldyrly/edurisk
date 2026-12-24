@@ -152,6 +152,21 @@ class TextTests(unittest.TestCase):
         t = explain_text(self._row(), contrib)
         self.assertIn("обычная", t)
         self.assertIn("Выраженных факторов повышения нет", t)
+        self.assertIn("на фоновой выборке 20%", t)
+        self.assertIn("не гарантия результата", t)
+        self.assertIn("решение остаётся за преподавателем", t)
+
+    def test_extreme_scores_are_reported_with_caveat_not_course_average(self):
+        contrib = {"activity": 0.0, "assessments": 0.0, "history": 0.0, "background": 0.8, "course": 0.0,
+                   "_base": 0.2, "_pred": 1.0}
+        t = explain_text(self._row(ege=80), contrib)
+        self.assertIn("100%", t)
+        self.assertIn("не гарантия результата", t)
+        self.assertNotIn("в среднем по курсу", t)
+        self.assertIn("балл ЕГЭ: 80", t)
+        self.assertNotIn("ниже типичных", t)
+        contrib["_pred"] = 0.005
+        self.assertIn("<1%", explain_text(self._row(), contrib))
 
     def test_history_fact_without_history(self):
         contrib = {"activity": 0.0, "assessments": 0.0, "history": 0.2, "background": 0.0, "course": 0.0,

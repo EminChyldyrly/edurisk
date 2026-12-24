@@ -122,10 +122,12 @@ def explain_text(row: pd.Series, contrib: dict, top: int = 2) -> str:
             continue
         facts.append(f"{GROUP_RU[g]}: {_fact(row, g)}")
     level = "высокая" if p >= 0.5 else "повышенная" if p >= 0.25 else "обычная"
-    head = f"Вероятность не пройти аттестацию с первой попытки по модели {min(p, 0.99):.0%} (в среднем по курсу {base:.0%}): зона внимания {level}."
+    percent = "<1%" if 0 < p < 0.01 else ">99%" if 0.99 < p < 1 else f"{p:.0%}"
+    head = f"Оценка риска не пройти аттестацию с первой попытки по модели {percent} (на фоновой выборке {base:.0%}): зона внимания {level}."
+    caveat = " Это оценка модели, не гарантия результата; решение остаётся за преподавателем."
     if not facts:
-        return head + " Выраженных факторов повышения нет."
-    return head + " Что повышает оценку риска: " + "; ".join(facts) + ". Это оценка модели, решение остаётся за преподавателем."
+        return head + " Выраженных факторов повышения нет." + caveat
+    return head + " Что повышает оценку риска: " + "; ".join(facts) + "." + caveat
 
 
 def _fact(r: pd.Series, g: str) -> str:
@@ -137,17 +139,17 @@ def _fact(r: pd.Series, g: str) -> str:
             bits.append(f"не сдано контрольных: {int(r.cp_failed_count)}")
         if r.get("cp_missed_count", 0) >= 1:
             bits.append(f"пропущено: {int(r.cp_missed_count)}")
-        return ", ".join(bits) or "результаты ниже типичных"
+        return ", ".join(bits) or (f"средний балл контрольных {r.mean_score:.1f}" if pd.notna(r.get("mean_score")) else "баллы контрольных пока отсутствуют")
     if g == "activity":
         bits = []
         if pd.notna(r.get("activity_vs_cohort")) and r.activity_vs_cohort < 0.7:
             bits.append(f"активность за 4 недели {r.activity_vs_cohort:.0%} от средней по курсу")
         if r.get("weeks_since_login", 0) >= 2:
             bits.append(f"нет входов {int(r.weeks_since_login)} нед.")
-        return ", ".join(bits) or "активность ниже типичной"
+        return ", ".join(bits) or (f"входов за 4 недели: {int(r.logins_last4)}" if pd.notna(r.get("logins_last4")) else "наблюдаемые показатели активности")
     if g == "history":
         return (f"средний балл прошлых семестров {r.prior_gpa:.1f}" if pd.notna(r.get("prior_gpa"))
                 else "истории прошлых семестров нет") + (f", неудачных попыток: {int(r.prior_fails)}" if r.get("prior_fails", 0) >= 1 else "")
     if g == "background":
-        return "исходные данные (например, балл ЕГЭ) ниже типичных" if pd.notna(r.get("ege")) else "исходные данные"
+        return f"балл ЕГЭ: {r.ege:.0f}" if pd.notna(r.get("ege")) else "исходные данные"
     return f"дисциплина с трудоёмкостью {int(r.get('ze', 0))} З.Е."

@@ -41,11 +41,13 @@ class RuleModel:
 
 
 class LogitModel:
-    def __init__(self, C: float = 0.5, l1_ratio: float = 0.5, features=None):
+    def __init__(self, C: float = 0.5, l1_ratio: float = 0.5, features=None, seed: int = 0):
         self.features = list(features) if features is not None else MODEL_FEATURES
+        # sklearn <1.8 requires penalty="elasticnet"; >=1.8 uses l1_ratio directly.
+        penalty = {"penalty": "elasticnet"} if LogisticRegression().get_params().get("penalty") == "l2" else {}
         self.pipe = make_pipeline(
             SimpleImputer(strategy="median", add_indicator=True), StandardScaler(),
-            LogisticRegression(C=C, l1_ratio=l1_ratio, solver="saga", max_iter=3000))
+            LogisticRegression(C=C, l1_ratio=l1_ratio, solver="saga", max_iter=3000, random_state=seed, **penalty))
 
     def fit(self, X, y, sample_weight=None):
         kw = {} if sample_weight is None else {"logisticregression__sample_weight": sample_weight}
