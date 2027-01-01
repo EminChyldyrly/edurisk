@@ -1,9 +1,8 @@
 """Адаптер открытого набора OULAD (Open University Learning Analytics Dataset) к формату `World`.
 
-ВАЖНО: написан по описанию набора (имена файлов и колонок ниже), но на настоящих файлах НЕ запускался —
-их нет в среде разработки. Тесты идут на маленьком синтетическом наборе в том же формате. Перед
-использованием прогоните `python scripts/load_oulad.py <папка>` у себя и сверьте сводку с ожидаемой.
-Лицензию набора (насколько мне известно, CC BY 4.0) проверьте на странице набора и укажите в работе.
+Адаптер проверен на открытой копии OULAD из UCI (CC BY 4.0), см. docs/OULAD_DAY28.md.
+Сводка импорта не является валидацией модели: адаптер не учитывает даты регистрации/выбытия.
+Эксперимент VLE day 28 использует отдельный скрипт scripts/oulad_day28.py.
 
 Соответствие понятий:
   модуль + семестр презентации -> дисциплина (form='zachet': итог «сдал / не сдал», оценки нет);
@@ -32,7 +31,7 @@ def _read(d: pathlib.Path, name: str, cols: list[str]) -> pd.DataFrame:
     p = d / name
     if not p.exists():
         raise FileNotFoundError(f"нет файла {name} в {d}")
-    df = pd.read_csv(p)
+    df = pd.read_csv(p, na_values=["?"])
     missing = [c for c in cols if c not in df.columns]
     if missing:
         raise ValueError(f"в {name} нет колонок {missing}")

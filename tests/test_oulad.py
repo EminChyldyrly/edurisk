@@ -103,6 +103,21 @@ class OuladTests(unittest.TestCase):
         self.assertEqual(back.scenario, "OULAD")
         self.assertIn("студентов 3", summary(self.w))
 
+    def test_uci_question_mark_missing_values(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = pathlib.Path(t)
+            make_fixture(d)
+            a = pd.read_csv(d / "assessments.csv")
+            a["date"] = a["date"].astype(object)
+            a.loc[a.assessment_type == "Exam", "date"] = "?"
+            a.to_csv(d / "assessments.csv", index=False)
+            sa = pd.read_csv(d / "studentAssessment.csv")
+            sa["score"] = sa["score"].astype(object).fillna("?")
+            sa.to_csv(d / "studentAssessment.csv", index=False)
+            w = load_oulad(str(d))
+            self.assertEqual(w.cp_score[0, 0, 2], 70)
+            self.assertTrue(np.isnan(w.cp_score[2, 0, 2]))
+
     def test_errors(self):
         with tempfile.TemporaryDirectory() as t:
             with self.assertRaises(FileNotFoundError):
