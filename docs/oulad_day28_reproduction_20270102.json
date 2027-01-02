@@ -1,0 +1,125 @@
+{
+  "module": "FFF",
+  "train": "2013J",
+  "test": "2014J",
+  "day": 28,
+  "risk_set": {
+    "enrollments": 4648,
+    "missing_registration_or_row": 3,
+    "withdrawn_missing_withdrawal_date": 25,
+    "registration_on_or_after_28": 1,
+    "withdrawal_before_28": 805,
+    "active": 3817
+  },
+  "removed_training_repeat_ids": 107,
+  "train_outcomes": {
+    "Pass": 908,
+    "Fail": 493,
+    "Withdrawn": 287,
+    "Distinction": 187
+  },
+  "test_outcomes": {
+    "Pass": 859,
+    "Fail": 392,
+    "Withdrawn": 326,
+    "Distinction": 258
+  },
+  "primary_fail_or_later_withdrawn": {
+    "train_n": 1875,
+    "test_n": 1835,
+    "train_positive": 780,
+    "test_positive": 718,
+    "prevalence": 0.3912806539509537,
+    "constant_training_prevalence": {
+      "average_precision": 0.3912806539509537,
+      "recall_top10pct": 0.0988857938718663,
+      "budget": 184
+    },
+    "low_activity": {
+      "average_precision": 0.6634714478222757,
+      "recall_top10pct": 0.2075208913649025,
+      "budget": 184
+    },
+    "logistic": {
+      "average_precision": 0.6738844695543331,
+      "recall_top10pct": 0.22284122562674094,
+      "budget": 184
+    },
+    "paired_ap_uncertainty": {
+      "method": "paired_stratified_holdout_percentile_bootstrap",
+      "replicates": 1000,
+      "seed": 42,
+      "confidence_level": 0.95,
+      "baseline_ap": {
+        "point": 0.6634714478222757,
+        "interval": [
+          0.6309346360074691,
+          0.6945679293392363
+        ]
+      },
+      "candidate_ap": {
+        "point": 0.6738844695543331,
+        "interval": [
+          0.6436004261612079,
+          0.7031275386017077
+        ]
+      },
+      "delta_ap": {
+        "point": 0.010413021732057381,
+        "interval": [
+          -0.0025885116909585277,
+          0.02297129348049355
+        ]
+      }
+    }
+  },
+  "sensitivity_fail_among_nonwithdrawn": {
+    "train_n": 1588,
+    "test_n": 1509,
+    "train_positive": 493,
+    "test_positive": 392,
+    "prevalence": 0.2597746852220013,
+    "constant_training_prevalence": {
+      "average_precision": 0.2597746852220013,
+      "recall_top10pct": 0.08673469387755102,
+      "budget": 151
+    },
+    "low_activity": {
+      "average_precision": 0.5725676922891328,
+      "recall_top10pct": 0.26785714285714285,
+      "budget": 151
+    },
+    "logistic": {
+      "average_precision": 0.5969417181960691,
+      "recall_top10pct": 0.28316326530612246,
+      "budget": 151
+    },
+    "paired_ap_uncertainty": {
+      "method": "paired_stratified_holdout_percentile_bootstrap",
+      "replicates": 1000,
+      "seed": 42,
+      "confidence_level": 0.95,
+      "baseline_ap": {
+        "point": 0.5725676922891328,
+        "interval": [
+          0.5274692041778878,
+          0.6217743254586394
+        ]
+      },
+      "candidate_ap": {
+        "point": 0.5969417181960691,
+        "interval": [
+          0.5504671323030184,
+          0.6449309319177565
+        ]
+      },
+      "delta_ap": {
+        "point": 0.02437402590693627,
+        "interval": [
+          0.007298331560848475,
+          0.04224915190308944
+        ]
+      }
+    }
+  }
+}

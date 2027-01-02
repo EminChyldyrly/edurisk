@@ -43,4 +43,11 @@ Run the same fixed holdout with `python scripts/oulad_day28.py /path/outside/rep
 
 The importer now fails closed on unknown labels, missing enrollment keys, invalid date values, and invalid activity counts; missing activity events for an enrolled student still imply zero observed activity. Unit tests use synthetic fixtures and validate deterministic paired resampling, zero difference for identical scores, invalid input rejection, empty activity and aggregate-only output.
 
-[OULAD aggregate reproduction workflow](../.github/workflows/oulad-reproduction.yml) downloads the same fingerprinted CC BY 4.0 archive from UCI to runner temporary storage, verifies SHA-256, computes aggregate output, uploads only aggregate JSON and removes source data. The archived original aggregate above remains unchanged; do not claim new interval estimates until the reproduction run finishes.
+[OULAD aggregate reproduction workflow](../.github/workflows/oulad-reproduction.yml) downloads the same fingerprinted CC BY 4.0 archive from UCI to runner temporary storage, verifies SHA-256, computes aggregate output, uploads only aggregate JSON and removes source data. The archived original aggregate above remains unchanged. [CI reproduction 2027-01-02](https://github.com/EminChyldyrly/edurisk/actions/runs/53241334203) succeeded and the [aggregate results](oulad_day28_reproduction_20270102.json) were captured from the verified job output.
+
+| Conditional holdout | Logistic minus heuristic AP | Paired 95% percentile interval |
+|---|---:|---:|
+| Fail or later Withdrawn (n=1,835) | +0.0104 | [-0.0026, +0.0230] |
+| Fail among known nonwithdrawn (n=1,509) | +0.0244 | [+0.0073, +0.0422] |
+
+For the primary target, the interval contains zero: the observed modest advantage is **inconclusive**, not proof of superiority. The retrospective sensitivity set excludes withdrawn students using their eventual outcomes and is not an operational screening cohort. It cannot establish the primary claim.
