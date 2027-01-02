@@ -33,3 +33,66 @@ class Day28Test(unittest.TestCase):
         a=mod.metrics(np.array([1,0,0,0,0,0,0,0,0,0,0]),np.zeros(11))
         self.assertEqual(a["budget"],2)
         self.assertAlmostEqual(a["average_precision"],1/11)
+
+
+    def test_paired_bootstrap_equal_predictions(self):
+        y = np.array([0, 1, 0, 1, 1, 0])
+        score = np.array([.1, .8, .2, .5, .3, .7])
+        result = mod.paired_ap_interval(y, score, score, replicates=100)
+        self.assertEqual(result["delta_ap"], {"point": 0.0, "interval": [0.0, 0.0]})
+        self.assertEqual(result, mod.paired_ap_interval(y, score, score, replicates=100))
+
+    def test_paired_bootstrap_perfect_vs_inverse(self):
+        y = np.array([0, 1, 0, 1, 1, 0])
+        result = mod.paired_ap_interval(y, 1-y, y, replicates=100)
+        self.assertEqual(result["candidate_ap"]["interval"], [1., 1.])
+        self.assertGreater(result["delta_ap"]["interval"][0], 0)
+        self.assertEqual(result["replicates"], 100)
+
+    def test_paired_bootstrap_rejects_malformed_input(self):
+        y = np.array([0, 0, 1, 1])
+        for labels, baseline, candidate in [
+            (y, [1, 2], y), (y, [0, 0, 1, np.nan], y),
+            ([0, 0, 0, 0], y, y), ([0, 0, 1, 2], y, y)
+        ]:
+            with self.subTest(labels=labels):
+                with self.assertRaises(ValueError):
+                    mod.paired_ap_interval(labels, baseline, candidate, replicates=100)
+        with self.assertRaises(ValueError):
+            mod.paired_ap_interval(y, y, y, replicates=99)
+
+    def test_unknown_outcome_fails_closed(self):
+        info = pd.DataFrame({"code_module":["FFF"], "code_presentation":["2013J"],
+                             "id_student":[1], "final_result":["unknown"]})
+        reg = info[mod.KEY].assign(date_registration=-1, date_unregistration=np.nan)
+        with self.assertRaisesRegex(ValueError, "unknown final outcome"):
+            mod.risk_set(info, reg)
+
+    def test_missing_activity_day_is_not_silently_discarded(self):
+        cohort = pd.DataFrame({"code_module":["FFF"], "code_presentation":["2013J"],
+                               "id_student":[1], "final_result":["Pass"]})
+        row = cohort[mod.KEY].assign(date=np.nan, sum_click=7)
+        with tempfile.TemporaryDirectory() as t:
+            d = pathlib.Path(t)
+            row.to_csv(d/"studentVle.csv", index=False)
+            with self.assertRaisesRegex(ValueError, "invalid activity day"):
+                mod.features(d, cohort)
+
+    def test_evaluate_returns_only_aggregates_with_opt_in(self):
+        frame = pd.DataFrame({"id_student":range(8), "final_result":["Pass","Fail"]*4})
+        for i, f in enumerate(mod.FEATURES):
+            frame[f] = np.arange(8) + i
+        result = mod.evaluate(frame, frame.copy(), True, bootstrap_replicates=100)
+        self.assertIn("paired_ap_uncertainty", result)
+        self.assertNotIn("id_student", str(result))
+        expected = result["logistic"]["average_precision"] - result["low_activity"]["average_precision"]
+        self.assertAlmostEqual(result["paired_ap_uncertainty"]["delta_ap"]["point"], expected)
+
+    def test_empty_activity_file_returns_all_zeros(self):
+        cohort = pd.DataFrame({"code_module":["FFF"], "code_presentation":["2013J"],
+                               "id_student":[1], "final_result":["Pass"]})
+        with tempfile.TemporaryDirectory() as t:
+            d = pathlib.Path(t)
+            pd.DataFrame(columns=mod.KEY+["date", "sum_click"]).to_csv(d/"studentVle.csv", index=False)
+            result = mod.features(d, cohort)
+            self.assertEqual(result[mod.FEATURES].iloc[0].tolist(), [0]*5)

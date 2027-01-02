@@ -1,0 +1,45 @@
+name: OULAD aggregate reproduction
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/oulad_day28.py
+      - .github/workflows/oulad-reproduction.yml
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements.txt
+      - name: Fetch previously fingerprinted public UCI dataset
+        run: |
+          curl --fail --location --retry 2 --max-time 180 'https://archive.ics.uci.edu/static/public/349/open+university+learning+analytics+dataset.zip' -o "$RUNNER_TEMP/oulad.zip"
+          echo "f2ed1902616c1fe8d2824d872c0b7d2d72be435bf0124d077044fe4be2c6d3e4  $RUNNER_TEMP/oulad.zip" | sha256sum -c -
+          unzip -t "$RUNNER_TEMP/oulad.zip"
+          unzip -q "$RUNNER_TEMP/oulad.zip" -d "$RUNNER_TEMP/oulad"
+      - name: Compute aggregate-only holdout comparison and uncertainty
+        run: |
+          data="$(dirname "$(find "$RUNNER_TEMP/oulad" -name studentInfo.csv -print -quit)")"
+          test -f "$data/studentInfo.csv"
+          python scripts/oulad_day28.py "$data" --bootstrap 1000 > oulad_day28_reproduction.json
+          python - <<'PY'
+          import json
+          r=json.load(open("oulad_day28_reproduction.json"))
+          assert r["primary_fail_or_later_withdrawn"]["test_n"] == 1835
+          assert r["primary_fail_or_later_withdrawn"]["train_n"] == 1875
+          print(json.dumps(r, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oulad-day28-aggregate-only
+          path: oulad_day28_reproduction.json
+          retention-days: 30
+          if-no-files-found: error
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/oulad" "$RUNNER_TEMP/oulad.zip"
