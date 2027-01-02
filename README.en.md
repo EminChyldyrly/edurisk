@@ -9,6 +9,8 @@ Early identification of at-risk students from weekly LMS data: time series, deri
 **Portfolio case:** [independent cohort validation, stress test, error analysis, and explanations](docs/PORTFOLIO_CASE.en.md) ([measured JSON](docs/portfolio_benchmark.json)). Synthetic data only.
 
 **Open real-data experiment:** [OULAD import audit and day-28 risk prediction](docs/OULAD_DAY28.md) ([aggregate JSON](docs/oulad_day28_aggregate.json)). Import audited on 32,593 enrollments (28,785 unique student IDs); one FFF module temporal holdout 2013J → 2014J (1,875 training / 1,835 test enrollments after removing repeat IDs from training). Average precision: 0.674 logistic regression, 0.663 simple activity baseline, 0.391 constant baseline. A narrow retrospective experiment, not evidence of performance on GUAP students or intervention efficacy.
+**Uncertainty check:** `python scripts/oulad_day28.py /path/to/oulad --bootstrap 1000` computes paired stratified AP intervals and the candidate-minus-heuristic AP difference, with no holdout refitting. [Method and caveats](docs/OULAD_DAY28.md#optional-uncertainty-evaluation-and-data-contract-checks-2027-01-02).
+
 
 ## What is here
 
@@ -37,14 +39,14 @@ y = cohort.outcome                      # True = failed the course or dropped ou
 
 ```bash
 pip install -r requirements.txt
-python -m unittest discover -s tests          # 139 tests
+python -m unittest discover -s tests          # full test suite
 python scripts/run_demo.py                     # instructor interface: login links (one per role) appear in the console
 python scripts/stage4_experiment.py            # stage experiments (results are already in docs/)
 ```
 
 ## Verification
 
-`python -m unittest discover -s tests`: 139 tests (stages 1–8), about 1.5 minutes. Requires numpy, pandas, scikit-learn.
+`python -m unittest discover -s tests`: full suite (stages 1–8 and OULAD), about 1.5 minutes. Requires numpy, pandas, scikit-learn.
 
 - Vectorised features are compared, for each of the 16 weeks, with an independent brute-force implementation (loops over students).
 - **Leakage test:** all data after week *t* is replaced with random values and the outcome is inverted; the week-*t* features must stay bit-for-bit the same. A paired sensitivity test checks that changing the past does change the features (otherwise the leakage test would mean nothing).
@@ -154,3 +156,4 @@ Findings, including the unflattering ones:
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
